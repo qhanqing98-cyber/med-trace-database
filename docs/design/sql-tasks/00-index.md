@@ -41,8 +41,8 @@
 | T02 | 主数据 | supplier、customer、drug、drug_pack、warehouse、location | 已验收 |
 | T03 | 批次 | batch | 已验收 |
 | T04 | 采购 | purchase_order、purchase_order_item | 已发放 |
-| T05 | 到货与验收入库 | arrival、inbound、inbound_item | 进行中 |
-| T06 | 库存与流水 | inventory、stock_ledger | 待发放 |
+| T05 | 到货与验收入库 | arrival、inbound、inbound_item | 已发放 |
+| T06 | 库存与流水 | inventory、stock_ledger | 进行中 |
 | T07 | 销售与出库 | sales_order、sales_order_item、delivery、delivery_item | 待发放 |
 | T08 | 退货 | sales_return（质检结论作列，不单建质检表） | 待发放 |
 | T09 | 召回 | recall、recall_notice（退回与处置作列） | 待发放 |
