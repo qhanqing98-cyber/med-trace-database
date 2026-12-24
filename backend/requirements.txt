@@ -1,0 +1,20 @@
+# 后端依赖清单（版本为本机实际安装、已验证可用的版本）
+# 安装：backend\.venv\Scripts\pip install -r backend\requirements.txt
+
+# --- Web 框架 ---
+fastapi==0.168.4          # 路由、参数校验、自动生成 OpenAPI 文档
+uvicorn[standard]==0.58.0 # ASGI 服务器，[standard] 带 watchfiles 热重载与 websockets
+pydantic==2.14.4          # 入参/出参模型与校验（FastAPI 的地基）
+pydantic-settings==2.16.4 # 从 .env 读取配置并做类型校验
+
+# --- 数据库 ---
+SQLAlchemy==2.1.10        # ORM 与连接池，2.x 风格
+PyMySQL==1.2.4            # MySQL 的纯 Python 驱动，免装 C 编译器
+
+# --- 安全 ---
+PyJWT==2.15.1             # 签发/校验 JWT
+bcrypt==5.1.0             # 口令散列；直接用它而不经 passlib（passlib 已停更且与新版 bcrypt 冲突）
+
+# --- 测试 ---
+pytest==9.2.0
+httpx==0.29.0             # FastAPI 的 TestClient 依赖它发请求
