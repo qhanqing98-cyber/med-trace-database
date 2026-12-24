@@ -49,12 +49,9 @@ inventory(id, batch_id → batch, location_id → location,
 stock_ledger(id, ledger_no UK, biz_type, biz_no, biz_item_id, batch_id → batch,
              location_id → location, direction, change_qty, balance_after,
              unit_cost, operator_id → sys_user, idem_key UK, remark, created_at)
-
-stock_adjust(id, adjust_no UK, batch_id → batch, location_id → location, adjust_qty,
-             reason, status, created_by → sys_user, confirmed_by → sys_user, created_at)
 ```
 
-`biz_type ∈ {PURCHASE_IN, SALE_OUT, SALE_RETURN_IN, RETURN_RELEASE, RETURN_ISOLATE, RECALL_FREEZE, RECALL_RETURN_IN, RECALL_DISPOSE, ADJUST, EXPIRE}`，`direction ∈ {1, -1}`，`change_qty > 0`。
+`biz_type ∈ {PURCHASE_IN, SALE_OUT, SALE_RETURN_IN, RETURN_RELEASE, RETURN_ISOLATE, RECALL_FREEZE, RECALL_RETURN_IN, RECALL_DISPOSE, ADJUST, EXPIRE}`，`direction ∈ {1, -1}`，`change_qty > 0`。`ADJUST` 保留为业务类型，用于极少数人工纠错，但不建立独立盘点单据表。
 
 ### 1.4 销售与退货
 
@@ -73,32 +70,31 @@ delivery_item(id, delivery_id → delivery, so_item_id → sales_order_item,
 
 sales_return(id, return_no UK, so_id → sales_order, so_item_id → sales_order_item,
              customer_id → customer, batch_id → batch, location_id → location,
-             qty, unit_price, amount, reason, status, created_by → sys_user, created_at)
-return_inspection(id, return_id → sales_return UK, inspector_id → sys_user,
-                  result, conclusion, inspected_at)
+             qty, unit_price, amount, reason, status, created_by → sys_user, created_at,
+             qc_result, qc_conclusion, qc_operator_id → sys_user, qc_at)
+             CHECK(qc_result IS NULL OR qc_result IN ('PASS','FAIL'))
 ```
+
+> 质检结论以四列形式存放在退货行上：`qc_result` 为空表示尚未裁决，`PASS` 回可售、`FAIL` 转隔离。一张退货单只裁决一次，服务层以 `status = 'PENDING_QC'` 作为前置条件，重复裁决影响行数为 0，天然幂等。
 
 ### 1.5 召回与财务
 
 ```
 recall(id, recall_no UK, batch_id → batch, reason, level, status,
        created_by → sys_user, created_at, closed_at)
-recall_notice(id, recall_id → recall, customer_id → customer, notified_qty,
-              notified_at, confirm_status)                 UK(recall_id, customer_id)
-recall_return(id, recall_id → recall, notice_id → recall_notice, customer_id → customer,
-              qty, location_id → location, received_at, disposed_qty, status)
-recall_disposal(id, recall_id → recall, return_id → recall_return, method, qty,
-                operator_id → sys_user, disposed_at)
+recall_notice(id, recall_id → recall, customer_id → customer, notified_qty, notified_at,
+              confirm_status,
+              returned_qty, return_location_id → location, returned_at,
+              dispose_method, disposed_qty, disposed_at, dispose_operator_id → sys_user)
+              UK(recall_id, customer_id)
 
 receivable(id, receivable_no UK, customer_id → customer, source_type, source_id,
            amount, received_amount, status, created_at)    UK(source_type, source_id)
 receipt(id, receipt_no UK, receivable_id → receivable, amount, method,
         received_at, operator_id → sys_user)
-
-audit_log(id, user_id → sys_user, action, target_type, target_id, detail, ip, created_at)
-price_change_log(id, drug_id → drug, field_name, old_value, new_value,
-                 changed_by → sys_user, changed_at)
 ```
+
+> `recall_notice` 一行承载"通知 → 退回 → 处置"三段：`notified_*` 记录告知，`returned_*` 记录客户退回量与入库库位，`dispose_*` 记录处置方式与数量。`UK(recall_id, customer_id)` 保证同一召回对同一客户只生成一条通知，重复发起不会重复扣减；处置以 `disposed_qty <= returned_qty` 与 `dispose_method IS NULL` 判定首处置，重复提交不产生二次退款。
 
 ## 2. 范式说明
 

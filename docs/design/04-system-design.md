@@ -67,13 +67,13 @@ frontend/src/
 | 采购 | `GET/POST /purchase-orders`、`POST /purchase-orders/{id}/submit`、`POST /purchase-orders/{id}/cancel` | 下单与状态流转 |
 | 到货 | `POST /arrivals`、`GET /arrivals` | 登记到货 |
 | 入库 | `POST /inbounds`、`POST /inbounds/{id}/confirm`、`GET /inbounds/{id}` | 验收与确认入库 |
-| 库存 | `GET /inventory/batches`、`GET /inventory/available?drug_id=`、`POST /inventory/adjust` | 批次库存、可售候选、盘点 |
+| 库存 | `GET /inventory/batches`、`GET /inventory/available?drug_id=` | 批次库存、可售候选 |
 | 销售 | `GET/POST /sales-orders`、`GET /sales-orders/{id}/candidates`、`POST /sales-orders/{id}/deliver` | 下单、FEFO 候选、出库 |
 | 退货 | `POST /returns`、`POST /returns/{id}/inspect`、`GET /returns?status=` | 退货、质检裁决 |
 | 召回 | `POST /recalls`、`POST /recalls/{id}/notify`、`POST /recalls/{id}/returns`、`POST /recalls/{id}/dispose`、`POST /recalls/{id}/close` | 召回全流程 |
 | 财务 | `GET /receivables`、`POST /receivables/{id}/receipts` | 应收与收款 |
 | 报表 | `GET /reports/stock-flow`、`/reports/turnover`、`/reports/trace/batch/{id}`、`/reports/quality` | 收发存、购销、追溯、看板 |
-| 配置 | `GET/PUT /configs`、`GET /audit-logs` | 参数与审计 |
+| 配置 | `GET/PUT /configs` | 业务参数 |
 
 ## 5. 状态机
 
@@ -93,10 +93,10 @@ frontend/src/
 
 1. **防超卖**：出库事务内按 `(batch_id, location_id)` 升序对 `inventory` 行执行 `SELECT ... FOR UPDATE`，校验 `qty_available >= qty` 后扣减；升序加锁避免死锁。扣减失败整单回滚，返回可用量与批次信息。
 2. **余额守恒**：`CHECK (qty_on_hand = qty_available + qty_frozen)` 与 `CHECK (qty_available >= 0)` 由数据库兜底。
-3. **幂等**：`stock_ledger.idem_key`、`receivable(source_type, source_id)`、`recall_notice(recall_id, customer_id)`、`recall_disposal(return_id, method)`、`return_inspection(return_id)` 唯一约束兜底，重复请求捕获唯一冲突后返回首次结果。
+3. **幂等**：`stock_ledger.idem_key`、`receivable(source_type, source_id)`、`recall_notice(recall_id, customer_id)` 唯一约束兜底；退货裁决与召回处置以状态前置条件实现，重复请求捕获冲突或影响行数为 0 时返回首次结果。
 4. **累计量校验**：到货、发货、退货在服务层以 `UPDATE ... WHERE 累计量 + 本次 <= 总量` 条件更新，影响行数为 0 即视为越界。
 5. **事务粒度**：一个业务动作一个事务；外部调用（无）与文件操作不进入事务。
-6. **对账**：定时任务（应用内 APScheduler 或手动接口）调用 `sp_expire_batches` 并校验 `Σ 流水 = 账面余额`，差异写入审计日志。
+6. **对账**：定时任务（应用内 APScheduler 或手动接口）调用 `sp_expire_batches` 并校验 `Σ 流水 = 账面余额`，差异返回给管理员页面提示。
 
 ## 7. 性能设计
 
@@ -116,7 +116,7 @@ frontend/src/
 - JWT `HS256`，有效期 8 小时，密钥来自 `.env`，不入库不入 git。
 - 接口按 `role_code` 鉴权；数据行级范围（本人/本仓库/本客户）在服务层过滤。
 - 全部 SQL 参数化（ORM 或绑定变量）；禁止字符串拼接。
-- 关键操作写 `audit_log`；导出与批量操作二次确认。
+- 关键操作以单据状态、操作人与时间字段留痕；导出与批量操作二次确认。
 
 ## 9. 统一响应与错误码
 

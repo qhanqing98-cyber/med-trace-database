@@ -33,6 +33,8 @@
 
 ## 3. 卡片清单（按依赖顺序）
 
+总规模：**25 张表**。相比完整版 31 张删去 6 张（盘点调整、操作日志、价格日志、退货质检、召回退回、召回处置），其中质检与召回退回/处置的信息以列的形式并入原表；`db/` 已完成的 T01~T04 不受影响。
+
 | 编号 | 卡片 | 主要对象 | 状态 |
 | --- | --- | --- | --- |
 | T01 | 建库与用户配置 | sys_user、sys_config | 已验收 |
@@ -40,11 +42,11 @@
 | T03 | 批次 | batch | 已验收 |
 | T04 | 采购 | purchase_order、purchase_order_item | 已发放 |
 | T05 | 到货与验收入库 | arrival、inbound、inbound_item | 进行中 |
-| T06 | 库存与流水 | inventory、stock_ledger、stock_adjust | 待发放 |
+| T06 | 库存与流水 | inventory、stock_ledger | 待发放 |
 | T07 | 销售与出库 | sales_order、sales_order_item、delivery、delivery_item | 待发放 |
-| T08 | 退货 | sales_return、return_inspection | 待发放 |
-| T09 | 召回 | recall、recall_notice、recall_return、recall_disposal | 待发放 |
-| T10 | 财务与审计 | receivable、receipt、audit_log、price_change_log | 待发放 |
+| T08 | 退货 | sales_return（质检结论作列，不单建质检表） | 待发放 |
+| T09 | 召回 | recall、recall_notice（退回与处置作列） | 待发放 |
+| T10 | 财务 | receivable、receipt | 待发放 |
 | T11 | 视图 | 批次库存、临期、药品库存、应收 | 待发放 |
 | T12 | 存储过程与关键查询 | 过期冻结、FEFO 候选、收发存、追溯 | 待发放 |
 | T13 | 模拟数据 | 各表演示数据（可选，最后做） | 待发放 |
