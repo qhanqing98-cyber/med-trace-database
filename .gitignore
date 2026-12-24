@@ -1,0 +1,50 @@
+# ===== 课程资料与报告（按课程要求不入库） =====
+# 题目要求、封面模板、设计报告及其导出件
+题目要求.md
+*.docx
+*.doc
+report/
+docs/report/
+
+# ===== 临时文件与导出产物 =====
+.tmp/
+*.tmp
+*.bak
+*.old
+*.orig
+*.log
+logs/
+export/
+*.sql.gz
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Node / 前端 =====
+node_modules/
+dist/
+dist-ssr/
+.vite/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# ===== 环境与密钥 =====
+.env
+.env.*
+!.env.example
+
+# ===== IDE / 系统 =====
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
