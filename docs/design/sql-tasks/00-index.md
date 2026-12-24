@@ -36,8 +36,8 @@
 | 编号 | 卡片 | 主要对象 | 状态 |
 | --- | --- | --- | --- |
 | T01 | 建库与用户配置 | sys_user、sys_config | 已验收 |
-| T02 | 主数据 | supplier、customer、drug、drug_pack、warehouse、location | 进行中 |
-| T03 | 批次 | batch | 待发放 |
+| T02 | 主数据 | supplier、customer、drug、drug_pack、warehouse、location | 已验收 |
+| T03 | 批次 | batch | 进行中 |
 | T04 | 采购 | purchase_order、purchase_order_item | 待发放 |
 | T05 | 到货与验收入库 | arrival、inbound、inbound_item | 待发放 |
 | T06 | 库存与流水 | inventory、stock_ledger、stock_adjust | 待发放 |
