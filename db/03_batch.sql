@@ -1,4 +1,4 @@
-SE med_trace;
+USE med_trace;
 
 DROP TABLE IF EXISTS batch;
 
