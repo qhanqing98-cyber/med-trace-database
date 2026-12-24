@@ -44,12 +44,14 @@
 | T05 | 到货与验收入库 | arrival、inbound、inbound_item | 已发放 |
 | T06 | 库存与流水 | inventory、stock_ledger | 已发放 |
 | T07 | 销售与出库 | sales_order、sales_order_item、delivery、delivery_item | 已发放 |
-| T08 | 退货 | sales_return（质检结论作列，不单建质检表） | 进行中 |
-| T09 | 召回 | recall、recall_notice（退回与处置作列） | 待发放 |
-| T10 | 财务 | receivable、receipt | 待发放 |
-| T11 | 视图 | 批次库存、临期、药品库存、应收 | 待发放 |
-| T12 | 存储过程与关键查询 | 过期冻结、FEFO 候选、收发存、追溯 | 待发放 |
+| T08 | 退货 | sales_return（质检结论作列，不单建质检表） | 待手写（参考版已给） |
+| T09 | 召回 | recall、recall_notice（退回与处置作列） | 已写入 db/09_recall.sql |
+| T10 | 财务 | receivable、receipt | 已写入 db/10_finance.sql |
+| T11 | 视图 | 批次库存、临期、药品库存、应收 | 已写入 db/11_views.sql |
+| T12 | 存储过程与关键查询 | 过期冻结、收款、收发存 + FEFO/追溯/对账 | 已写入 db/12_procedure.sql |
 | T13 | 模拟数据 | 各表演示数据（可选，最后做） | 待发放 |
+
+> 变更说明：自 T09 起按本人要求直接写入 `db/`，不再另存一份参考版；`_reference/answers/` 只保留到 T08。
 
 ## 4. 提交规范
 
