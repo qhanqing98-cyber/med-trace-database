@@ -43,8 +43,8 @@
 | T04 | 采购 | purchase_order、purchase_order_item | 已发放 |
 | T05 | 到货与验收入库 | arrival、inbound、inbound_item | 已发放 |
 | T06 | 库存与流水 | inventory、stock_ledger | 已发放 |
-| T07 | 销售与出库 | sales_order、sales_order_item、delivery、delivery_item | 进行中 |
-| T08 | 退货 | sales_return（质检结论作列，不单建质检表） | 待发放 |
+| T07 | 销售与出库 | sales_order、sales_order_item、delivery、delivery_item | 已发放 |
+| T08 | 退货 | sales_return（质检结论作列，不单建质检表） | 进行中 |
 | T09 | 召回 | recall、recall_notice（退回与处置作列） | 待发放 |
 | T10 | 财务 | receivable、receipt | 待发放 |
 | T11 | 视图 | 批次库存、临期、药品库存、应收 | 待发放 |
