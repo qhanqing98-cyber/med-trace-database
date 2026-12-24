@@ -5,7 +5,7 @@ DROP TABLE IF EXISTS inbound;
 DROP TABLE IF EXISTS arrival;
 
 
-REATE TABLE arrival (
+CREATE TABLE arrival (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   arrival_no VARCHAR(32)     NOT NULL COMMENT '到货单号',
   po_id      BIGINT UNSIGNED NOT NULL COMMENT '关联采购单',
