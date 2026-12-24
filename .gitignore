@@ -6,6 +6,9 @@
 report/
 docs/report/
 
+# ===== 参考实现（不纳管：SQL 由本人手写，此处仅作核对） =====
+_reference/
+
 # ===== 临时文件与导出产物 =====
 .tmp/
 *.tmp

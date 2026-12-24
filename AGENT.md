@@ -18,7 +18,7 @@
 | 数据库 | MySQL 8.4，InnoDB，utf8mb4 |
 | 前端 | Vue 3 + Vite + Element Plus + Pinia + Vue Router |
 | 认证 | JWT（Bearer），RBAC 由角色码驱动 |
-| 迁移/初始化 | `db/schema.sql` 全量建库 + `db/seed.sql` 模拟数据 |
+| 迁移/初始化 | `db/` 下按任务卡手写的 DDL 与数据脚本（本人编写，`_reference/` 仅本地核对，不入库） |
 
 ## 3. 目录结构
 
