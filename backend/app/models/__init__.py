@@ -7,7 +7,11 @@
 """
 
 from app.models.base import Base, CreatedAtMixin, TimestampMixin
+from app.models.batch import Batch
+from app.models.inbound import Arrival, Inbound, InboundItem
+from app.models.inventory import Inventory, StockLedger
 from app.models.masterdata import Customer, Drug, DrugPack, Location, Supplier, Warehouse
+from app.models.purchase import PurchaseOrder, PurchaseOrderItem
 from app.models.user import User
 
 # 显式列出（而不是自动扫描）是为了让 `from app.models import User` 这类导入
@@ -23,4 +27,12 @@ __all__ = [
     "DrugPack",
     "Warehouse",
     "Location",
+    "Batch",
+    "PurchaseOrder",
+    "PurchaseOrderItem",
+    "Arrival",
+    "Inbound",
+    "InboundItem",
+    "Inventory",
+    "StockLedger",
 ]
