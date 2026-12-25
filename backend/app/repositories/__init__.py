@@ -5,7 +5,10 @@
 也让业务规则集中在一处、便于答辩时讲清楚。
 """
 
-from app.repositories.base import BaseRepository
+from app.repositories.base import BaseRepository, prefix_pattern
+from app.repositories.batch import BatchRepository
+from app.repositories.inbound import ArrivalRepository, InboundRepository
+from app.repositories.inventory import InventoryRepository, StockLedgerRepository
 from app.repositories.masterdata import (
     CustomerRepository,
     DrugRepository,
@@ -13,12 +16,23 @@ from app.repositories.masterdata import (
     SupplierRepository,
     WarehouseRepository,
 )
+from app.repositories.purchase import PurchaseOrderItemRepository, PurchaseOrderRepository
+from app.repositories.user import UserRepository
 
 __all__ = [
     "BaseRepository",
+    "prefix_pattern",
     "SupplierRepository",
     "CustomerRepository",
     "DrugRepository",
     "WarehouseRepository",
     "LocationRepository",
+    "UserRepository",
+    "BatchRepository",
+    "PurchaseOrderRepository",
+    "PurchaseOrderItemRepository",
+    "ArrivalRepository",
+    "InboundRepository",
+    "InventoryRepository",
+    "StockLedgerRepository",
 ]

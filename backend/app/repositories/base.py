@@ -21,6 +21,21 @@ DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 200
 
 
+def prefix_pattern(keyword: str) -> str:
+    """把用户输入的关键字转成安全的 `xx%` 前缀模式。
+
+    为什么是前缀（`LIKE 'xx%'`）而不是两边模糊（`LIKE '%xx%'`）？
+    B+ 树索引只能按"开头"定位，前面一带通配符索引直接失效，
+    变成逐行扫描——10 万条药品时一次查询就能卡住接口（AGENT.md 第 6 条禁止）。
+
+    为什么要转义？用户输入一个 `%` 会匹配全部数据，`_` 会匹配任意单字符。
+    反斜杠必须**先**转，否则会把后面补的转义符再转一次。
+    多列 OR 查询与跨表查询（如库存台账）共用这一个函数，口径才能一致。
+    """
+    safe = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"{safe}%"
+
+
 class BaseRepository:
     """所有仓储的父类。
 
@@ -94,6 +109,31 @@ class BaseRepository:
         rows = self.db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).all()
         return rows, total, page, page_size
 
+    def paginate_rows(
+        self,
+        stmt: Select,
+        page: int = 1,
+        page_size: int = DEFAULT_PAGE_SIZE,
+    ) -> tuple[Sequence[Any], int, int, int]:
+        """对"多列查询"分页，返回 (Row 列表, 总数, 页码, 每页条数)。
+
+        为什么不能复用上面的 paginate？它用的是 `db.scalars()`，
+        scalars 只取结果集的**第一列**——那是给"整行实体"用的；
+        库存台账这类 JOIN 出来的展示行有十几列，必须用 `db.execute().all()`
+        才能拿到整行。传错方法会得到一堆 int（第一列 id），
+        这是个很隐蔽的坑，所以单独成一个方法，名字就写明用途。
+        """
+        page = max(1, page)
+        page_size = min(max(1, page_size), MAX_PAGE_SIZE)
+
+        count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
+        total = self.db.scalar(count_stmt) or 0
+        if total == 0:
+            return [], 0, page, page_size
+
+        rows = self.db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).all()
+        return rows, total, page, page_size
+
     # ------------------------------------------------------------------
     # 列表查询（关键字 + 状态筛选）
     # ------------------------------------------------------------------
@@ -122,9 +162,7 @@ class BaseRepository:
 
         if keyword:
             # 转义用户输入里的通配符，否则输入一个 "%" 会匹配全部数据
-            # 反斜杠必须先转，否则会把后面补的转义符再转一次
-            safe = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            pattern = f"{safe}%"
+            pattern = prefix_pattern(keyword)
             conditions = [col.like(pattern, escape="\\") for col in self.search_columns]
             if conditions:
                 # or_：任一列命中即返回。多列 OR 时每列各自走自己的索引
