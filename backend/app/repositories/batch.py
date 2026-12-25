@@ -11,6 +11,7 @@
    先 SELECT ... FOR UPDATE 锁批次，再动该批次的库存。
 """
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -31,6 +32,17 @@ class BatchRepository(BaseRepository):
         """
         stmt = select(Batch).where(Batch.drug_id == drug_id, Batch.batch_no == batch_no)
         return self.db.scalar(stmt)
+
+    def list_by_ids(self, ids: Sequence[int]) -> dict[int, Batch]:
+        """批量按 id 取批次，返回 id → 批次。
+
+        销售下单与出库确认都要"一次取回所有涉及批次"：
+        逐行 get 在 20 行明细时就是 20 次往返，而批次是只读快照，合并成一条 IN 即可。
+        """
+        if not ids:
+            return {}
+        stmt = select(Batch).where(Batch.id.in_(set(ids)))
+        return {batch.id: batch for batch in self.db.scalars(stmt)}
 
     def get_for_update(self, batch_id: int) -> Batch | None:
         """锁住批次行（SELECT ... FOR UPDATE），锁持有到事务提交。

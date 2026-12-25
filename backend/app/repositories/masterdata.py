@@ -63,6 +63,17 @@ class DrugRepository(BaseRepository):
         stmt = select(Drug).where(Drug.id.in_(set(ids))).options(selectinload(Drug.packs))
         return {drug.id: drug for drug in self.db.scalars(stmt)}
 
+    def list_by_ids(self, ids: Sequence[int]) -> dict[int, Drug]:
+        """批量按 id 取药品（不含包装），返回 id → 药品 的字典。
+
+        销售下单只要药品的名称/规格/单位快照，不需要包装换算，
+        所以不套 `list_with_packs`：少一次包装查询，也不会带回无关数据。
+        """
+        if not ids:
+            return {}
+        stmt = select(Drug).where(Drug.id.in_(set(ids)))
+        return {drug.id: drug for drug in self.db.scalars(stmt)}
+
     def replace_packs(self, drug_id: int, packs: Sequence[DrugPack]) -> None:
         """整体替换某药品的包装列表。
 
