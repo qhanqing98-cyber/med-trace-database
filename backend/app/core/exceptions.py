@@ -121,11 +121,20 @@ async def _validation_error_handler(request: Request, exc: RequestValidationErro
     for err in exc.errors():
         # loc 里可能混有 int 下标（数组元素），统一转成字符串再拼接
         location = ".".join(str(part) for part in err.get("loc", ()))
-        details.append({"field": location, "message": err.get("msg", "参数不合法")})
+        message_part = err.get("msg", "参数不合法")
+        # pydantic 会给自定义校验器抛的 ValueError 加 "Value error, " 前缀，
+        # 这层前缀对用户没有意义，去掉
+        message_part = re.sub(r"^Value error,\s*", "", message_part)
+        # 模型级的跨字段校验 loc 为空，用 body 兜底，避免展示成空字符串
+        details.append({"field": location or "body", "message": message_part})
 
     if details:
         first = details[0]
-        message = f"参数校验失败：{first['field']} {first['message']}"
+        # "body 包装列表必须…"读起来别扭：整体性错误只提示原因，不带字段名
+        if first["field"] == "body":
+            message = f"参数校验失败：{first['message']}"
+        else:
+            message = f"参数校验失败：{first['field']} {first['message']}"
     else:
         message = "参数校验失败"
     return _fail(request, BizCode.PARAM_ERROR, message, 422, {"errors": details})
