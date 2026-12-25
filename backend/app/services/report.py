@@ -104,12 +104,16 @@ class ReportService:
                         status=row["status"] or "-",
                     )
                 )
-        # 时间轴排序：时间相同（演示数据常见）时按环节顺序，保证输出稳定可断言
+        # 时间轴排序：先按"日期"，同一天内按环节先后（入库 → 销售 → 退货 → 召回），
+        # 环节内再按时间。为什么不纯按时间？入库/出库的时间来自应用进程，
+        # 退货/召回来自数据库默认值，两端时钟有亚秒差时会把"先卖后退"排反；
+        # 而一天内的环节先后在业务上是确定的，按环节兜底既稳定又不会误导。
         events.sort(
             key=lambda e: (
                 e.occurred_at is None,
-                e.occurred_at or datetime.min,
+                e.occurred_at.date() if e.occurred_at else datetime.min.date(),
                 _STAGE_ORDER[e.stage],
+                e.occurred_at or datetime.min,
             )
         )
 

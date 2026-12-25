@@ -124,20 +124,35 @@ def test_turnover_identity(client):
 
 
 def test_batch_trace_contains_full_chain(client):
-    """批次 2 的基线：有过采购入库、销售、召回，追溯里三环节都要出现。"""
-    login_as("SALES")
-    data = client.get(f"{API}/reports/trace/batch/2").json()["data"]
+    """取一个已召回批次：它必然有过入库、销售、召回，追溯里三环节都要出现。
 
-    assert data["batch"]["batch_no"] == "AMX20250615"
+    批次号不写死，从库中查 status=RECALLED 的批次，换演示数据也成立。
+    """
+    login_as("ADMIN")
+    with engine.connect() as conn:
+        batch_id = conn.execute(
+            text("SELECT id FROM batch WHERE status = 'RECALLED' LIMIT 1")
+        ).scalar()
+    assert batch_id is not None
+
+    data = client.get(f"{API}/reports/trace/batch/{batch_id}").json()["data"]
+
+    assert data["batch"]["batch_id"] == batch_id
     assert data["batch"]["batch_status"] == "RECALLED"
     stages = [event["stage"] for event in data["events"]]
     assert "入库" in stages and "销售" in stages and "召回" in stages
     assert data["ledger"], "追溯必须带流水，否则无法自证"
 
     order = {"入库": 0, "销售": 1, "退货": 2, "召回": 3}
-    # 时间轴先按发生时间、同一时刻再按环节顺序，保证同一份数据每次输出一致
+    # 排序口径：先日期、同日按环节先后、环节内按时间
     keys = [
-        (event["occurred_at"] or "", order[event["stage"]]) for event in data["events"]
+        (
+            event["occurred_at"] is None,
+            (event["occurred_at"] or "")[:10],
+            order[event["stage"]],
+            event["occurred_at"] or "",
+        )
+        for event in data["events"]
     ]
     assert keys == sorted(keys)
 
@@ -160,8 +175,10 @@ def test_quality_board_shape_and_health(client):
     assert summary["ledger_mismatch_cnt"] == 0
     assert summary["frozen_cnt"] == len(data["frozen"])
     assert summary["active_recall_cnt"] == len(data["recalls"])
-    # 基线里冻结的是被召回的批次 2
-    assert any(row["batch_no"] == "AMX20250615" for row in data["frozen"])
+    # 冻结清单里的每一行都必须真的冻结着（召回/过期/隔离都会产生冻结）
+    assert data["frozen"] and all(
+        money(row["qty_frozen"]) > 0 for row in data["frozen"]
+    )
 
 
 def test_receivables_reconciles(client):
