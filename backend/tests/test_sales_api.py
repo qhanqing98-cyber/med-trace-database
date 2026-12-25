@@ -181,12 +181,17 @@ def test_sales_create_rejects_unknown_field(client):
 # FEFO 候选
 # ---------------------------------------------------------------------------
 def test_candidates_fefo_and_expiring(client):
-    """候选按效期升序，临期标记由服务端按阈值算，可售-已分配=可再次承诺。"""
+    """候选按效期升序，临期标记由服务端按阈值算，可售-已分配=可再次承诺。
+
+    注意基线：批次 2（AMX20250615）在 P6 被召回冻结，批次状态是 RECALLED，
+    所以候选里不能再出现它——这是"召回后处处生效"的一个直接验证点。
+    """
     login_as("SALES")
     data = client.get(
         f"{API}/sales-orders/candidates", params={"drug_id": 1}
     ).json()["data"]
-    assert data["total"] >= 2
+    assert data["total"] >= 1
+    assert all(row["batch_no"] != "AMX20250615" for row in data["items"])
 
     item = data["items"][0]
     for key in ("batch_id", "batch_no", "drug_name", "spec", "base_unit",
