@@ -3,7 +3,7 @@
 题目要求.md
 *.docx
 *.doc
-report/
+/report/
 docs/report/
 
 # ===== 参考实现（不纳管：SQL 由本人手写，此处仅作核对） =====
