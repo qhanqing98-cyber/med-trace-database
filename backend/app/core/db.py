@@ -14,6 +14,7 @@
 """
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -78,3 +79,23 @@ def get_db() -> Iterator[Session]:
         # 无论成功、失败还是客户端断开，都必须关闭，否则连接泄漏，
         # 跑一阵子后池子耗尽，所有请求都卡在等连接上
         db.close()
+
+
+@contextmanager
+def transaction(db: Session) -> Iterator[Session]:
+    """写操作的统一事务边界：成功自动 commit，异常自动 rollback。
+
+    为什么不直接写 `with db.begin()`？因为**会话里可能已经有事务了**。
+    SQLAlchemy 是"自动开启"的：第一次执行 SELECT 就开始一个事务，
+    一直持续到 commit/rollback。而每个需要登录的请求在鉴权阶段
+    （get_current_user 查了一次 sys_user）就已经开好了事务，
+    此时再调用 db.begin() 会抛 InvalidRequestError: a transaction is already begun。
+
+    所以这里先判断：如果已有事务，说明它是鉴权用的只读事务，
+    直接 commit 结束掉（只读提交没有副作用），再开一个干净的写事务。
+    这样既保留了"一个业务动作一个事务"的语义，又不会被前置查询绊倒。
+    """
+    if db.in_transaction():
+        db.commit()
+    with db.begin():
+        yield db
