@@ -1,0 +1,12 @@
+"""schemas：接口的出入参定义。
+
+为什么不让 ORM 对象直接进出接口？
+1. 安全：User 对象带 password_hash，直接返回等于把散列泄露给浏览器。
+   出参模型只声明该露的字段，多一个都出不去。
+2. 稳定：数据库加个内部列，只要不进 schema，接口契约就不变。
+3. 文档：Pydantic 模型会自动变成 OpenAPI 里的字段说明，前端照着写。
+"""
+
+from app.schemas.auth import LoginRequest, LoginResult, UserOut
+
+__all__ = ["LoginRequest", "LoginResult", "UserOut"]

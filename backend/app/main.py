@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
 from app.core.config import get_settings
 from app.core.db import engine
@@ -64,3 +65,4 @@ register_exception_handlers(app)
 
 # 接口统一挂在 /api/v1 下：以后要出 /api/v2 时老客户端不受影响
 app.include_router(health_router, prefix=settings.api_prefix)
+app.include_router(auth_router, prefix=settings.api_prefix)
