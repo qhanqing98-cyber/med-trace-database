@@ -1,0 +1,76 @@
+/* 全局样式：只放"每个页面都要用"的东西，页面私有样式留在各自 <style scoped> 里 */
+:root {
+  --med-primary: #1f6feb;
+  --med-bg: #f4f6fa;
+  --med-text: #1f2937;
+  --med-muted: #6b7280;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--med-text);
+  background: var(--med-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 页面通用骨架：标题栏 + 卡片式内容，保证所有页面视觉一致 */
+.page {
+  padding: 16px 20px 28px;
+}
+
+.page__title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page__desc {
+  margin: 0 0 16px;
+  color: var(--med-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.toolbar__grow {
+  flex: 1;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--med-muted);
+}
