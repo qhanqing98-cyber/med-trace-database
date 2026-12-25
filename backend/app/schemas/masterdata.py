@@ -19,29 +19,19 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
+
+from app.schemas.common import OutModel, StrictModel
 
 # 与 DDL 里的 CHECK 约束保持一致，提前在入参层拦截非法值
 SettleType = Literal["CASH", "CREDIT"]
 WarehouseType = Literal["MAIN", "RETURN", "QUARANTINE"]
 
 
-class _StrictModel(BaseModel):
-    """所有写模型（Create/Update）的父类：拒绝未知字段。"""
-
-    model_config = ConfigDict(extra="forbid")
-
-
-class _OutModel(BaseModel):
-    """所有出参的父类：允许从 ORM 对象直接构造。"""
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 # ===========================================================================
 # 供应商
 # ===========================================================================
-class SupplierCreate(_StrictModel):
+class SupplierCreate(StrictModel):
     code: str = Field(..., min_length=1, max_length=32, description="供应商编码，唯一")
     name: str = Field(..., min_length=1, max_length=128, description="供应商名称")
     contact: str | None = Field(None, max_length=50, description="联系人")
@@ -50,7 +40,7 @@ class SupplierCreate(_StrictModel):
     status: Literal[0, 1] = Field(1, description="1 合作中 0 停用")
 
 
-class SupplierUpdate(_StrictModel):
+class SupplierUpdate(StrictModel):
     """全部可选。只改传了的字段，没传的保持原值。"""
 
     name: str | None = Field(None, min_length=1, max_length=128)
@@ -61,7 +51,7 @@ class SupplierUpdate(_StrictModel):
     # 故意不允许改 code：编码被历史单据引用，改了等于让旧单据指向不明的供应商
 
 
-class SupplierOut(_OutModel):
+class SupplierOut(OutModel):
     id: int
     code: str
     name: str
@@ -75,7 +65,7 @@ class SupplierOut(_OutModel):
 # ===========================================================================
 # 客户
 # ===========================================================================
-class CustomerCreate(_StrictModel):
+class CustomerCreate(StrictModel):
     code: str = Field(..., min_length=1, max_length=32, description="客户编码，唯一")
     name: str = Field(..., min_length=1, max_length=128, description="客户名称")
     contact: str | None = Field(None, max_length=50)
@@ -85,7 +75,7 @@ class CustomerCreate(_StrictModel):
     status: Literal[0, 1] = 1
 
 
-class CustomerUpdate(_StrictModel):
+class CustomerUpdate(StrictModel):
     name: str | None = Field(None, min_length=1, max_length=128)
     contact: str | None = Field(None, max_length=50)
     phone: str | None = Field(None, max_length=32)
@@ -94,7 +84,7 @@ class CustomerUpdate(_StrictModel):
     status: Literal[0, 1] | None = None
 
 
-class CustomerOut(_OutModel):
+class CustomerOut(OutModel):
     id: int
     code: str
     name: str
@@ -109,14 +99,14 @@ class CustomerOut(_OutModel):
 # ===========================================================================
 # 药品包装
 # ===========================================================================
-class DrugPackIn(_StrictModel):
+class DrugPackIn(StrictModel):
     pack_unit: str = Field(..., min_length=1, max_length=16, description="包装单位，如 盒/箱")
     # gt=0：DDL 里有 CHECK (factor > 0)，这里提前拦；decimal_places 限制小数位
     factor: Decimal = Field(..., gt=0, max_digits=14, decimal_places=3, description="1 包装 = factor 基本单位")
     is_purchase_default: Literal[0, 1] = 0
 
 
-class DrugPackOut(_OutModel):
+class DrugPackOut(OutModel):
     id: int
     pack_unit: str
     factor: Decimal
@@ -126,7 +116,7 @@ class DrugPackOut(_OutModel):
 # ===========================================================================
 # 药品
 # ===========================================================================
-class DrugCreate(_StrictModel):
+class DrugCreate(StrictModel):
     code: str = Field(..., min_length=1, max_length=32, description="药品编码，唯一")
     generic_name: str = Field(..., min_length=1, max_length=128, description="通用名")
     trade_name: str | None = Field(None, max_length=128, description="商品名")
@@ -156,7 +146,7 @@ class DrugCreate(_StrictModel):
         return self
 
 
-class DrugUpdate(_StrictModel):
+class DrugUpdate(StrictModel):
     """packs 传了才替换，不传则保持原样。
 
     这里不做"增量改某个包装"——包装是整体换算关系，
@@ -174,7 +164,7 @@ class DrugUpdate(_StrictModel):
     packs: list[DrugPackIn] | None = Field(None, description="传则整体替换包装列表")
 
 
-class DrugOut(_OutModel):
+class DrugOut(OutModel):
     """列表用：不含包装明细，避免 N+1。"""
 
     id: int
@@ -201,20 +191,20 @@ class DrugDetailOut(DrugOut):
 # ===========================================================================
 # 仓库与库位
 # ===========================================================================
-class WarehouseCreate(_StrictModel):
+class WarehouseCreate(StrictModel):
     code: str = Field(..., min_length=1, max_length=32, description="仓库编码，唯一")
     name: str = Field(..., min_length=1, max_length=64, description="仓库名称")
     wtype: WarehouseType = Field("MAIN", description="MAIN 主仓 / RETURN 退货仓 / QUARANTINE 隔离仓")
     status: Literal[0, 1] = 1
 
 
-class WarehouseUpdate(_StrictModel):
+class WarehouseUpdate(StrictModel):
     name: str | None = Field(None, min_length=1, max_length=64)
     wtype: WarehouseType | None = None
     status: Literal[0, 1] | None = None
 
 
-class WarehouseOut(_OutModel):
+class WarehouseOut(OutModel):
     # warehouse 表没有 created_at / updated_at（见 02_masterdata.sql），出参也不能有
     id: int
     code: str
@@ -223,14 +213,14 @@ class WarehouseOut(_OutModel):
     status: int
 
 
-class LocationCreate(_StrictModel):
+class LocationCreate(StrictModel):
     warehouse_id: int = Field(..., ge=1, description="所属仓库 id")
     code: str = Field(..., min_length=1, max_length=32, description="库位码，同一仓库内唯一")
     name: str = Field(..., min_length=1, max_length=64, description="库位名称")
     status: Literal[0, 1] = 1
 
 
-class LocationUpdate(_StrictModel):
+class LocationUpdate(StrictModel):
     """warehouse_id 不可改：库位换仓库等于把库存搬到另一个仓库，必须走调拨而不是改档案。"""
 
     code: str | None = Field(None, min_length=1, max_length=32)
@@ -238,7 +228,7 @@ class LocationUpdate(_StrictModel):
     status: Literal[0, 1] | None = None
 
 
-class LocationOut(_OutModel):
+class LocationOut(OutModel):
     id: int
     warehouse_id: int
     code: str

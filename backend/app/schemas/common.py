@@ -1,9 +1,29 @@
-"""通用出入参：所有列表接口共用的东西。"""
+"""通用出入参：所有接口共用的东西。"""
 
 from typing import Literal
 
 from fastapi import Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class StrictModel(BaseModel):
+    """所有写模型（Create / Update）的父类：拒绝未知字段。
+
+    extra="forbid" 的意义：前端多传一个拼错的字段（比如驼峰 userName）
+    会立刻报 1001，而不是被静默忽略、让人对着"改了没生效"排查半天。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class OutModel(BaseModel):
+    """所有出参的父类：允许从 ORM 对象直接构造。
+
+    出参只声明该露的字段，ORM 上多出来的内部属性（口令散列、内部状态位）
+    一个都出不去，这是 schema 层存在的主要理由。
+    """
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PageQuery:
