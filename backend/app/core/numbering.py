@@ -43,6 +43,7 @@ DELIVERY = "DL"  # 出库单
 # 会让流水号互相顶掉，所以这里改用 RE，语义是 Receivable。
 RECEIVABLE = "RE"  # 应收账款
 RECEIPT = "RC"  # 收款单
+SALES_RETURN = "SR"  # 销售退货单
 
 # 计数器键：一个前缀 + 一天一个计数器，跨天自动从 1 重新开始
 _SEQ_KEY = "seq:{prefix}:{ymd}"

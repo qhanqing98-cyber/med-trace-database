@@ -152,6 +152,27 @@ class SalesOrderItemRepository(BaseRepository):
         )
         return self.db.execute(stmt).rowcount
 
+    def add_returned_qty(self, item_id: int, qty: Decimal) -> int:
+        """推进累计退货量，返回影响行数（0 表示超过已发货量）。
+
+        UPDATE sales_order_item
+           SET returned_qty = returned_qty + :qty
+         WHERE id = :id AND returned_qty + :qty <= shipped_qty
+
+        上限是 shipped_qty 而不是 qty：退货只能退"已经卖出去并发货的货"，
+        没发出去的不能退。与 add_shipped_qty 同构——校验和写入是一条语句，
+        并发提交时后一个必然看到前一个的结果（当前读），越不过去。
+        """
+        stmt = (
+            update(SalesOrderItem)
+            .where(
+                SalesOrderItem.id == item_id,
+                SalesOrderItem.returned_qty + qty <= SalesOrderItem.shipped_qty,
+            )
+            .values(returned_qty=SalesOrderItem.returned_qty + qty)
+        )
+        return self.db.execute(stmt).rowcount
+
     def remaining_qty(self, so_id: int) -> Decimal:
         """该单还有多少没发：Σ(销售数量 − 已发量)。
 

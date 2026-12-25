@@ -21,6 +21,7 @@ ARRIVAL = "ARRIVAL"
 INBOUND = "INBOUND"
 SALES_ORDER = "SALES_ORDER"
 DELIVERY = "DELIVERY"
+SALES_RETURN = "SALES_RETURN"
 
 # 键：单据类型 → 当前状态 → 允许迁移到的状态集合
 # 与 docs/design/04-system-design.md 第 5 节的状态机严格对应
@@ -64,6 +65,17 @@ ALLOWED_TRANSITIONS: dict[str, dict[str, frozenset[str]]] = {
         "CONFIRMED": frozenset(),
         "CANCELLED": frozenset(),
     },
+    # 退货：待检 → 合格/不合格（质检裁决）→ 已结案。
+    # 裁决与结案在同一次请求里完成，但状态迁移仍分两步校验：
+    # 先 PENDING_QC→PASSED/REJECTED，再 →CLOSED。
+    # 这样"能不能从待检直接结案"由状态机说了算（不能），
+    # 而不是靠服务层随手赋值。
+    SALES_RETURN: {
+        "PENDING_QC": frozenset({"PASSED", "REJECTED"}),
+        "PASSED": frozenset({"CLOSED"}),
+        "REJECTED": frozenset({"CLOSED"}),
+        "CLOSED": frozenset(),
+    },
 }
 
 _DOC_LABELS = {
@@ -72,6 +84,7 @@ _DOC_LABELS = {
     INBOUND: "入库单",
     SALES_ORDER: "销售单",
     DELIVERY: "出库单",
+    SALES_RETURN: "退货单",
 }
 
 

@@ -13,6 +13,7 @@ from app.models.inbound import Arrival, Inbound, InboundItem
 from app.models.inventory import Inventory, StockLedger
 from app.models.masterdata import Customer, Drug, DrugPack, Location, Supplier, Warehouse
 from app.models.purchase import PurchaseOrder, PurchaseOrderItem
+from app.models.returns import SalesReturn
 from app.models.sales import Delivery, DeliveryItem, SalesOrder, SalesOrderItem
 from app.models.user import User
 
@@ -43,4 +44,5 @@ __all__ = [
     "DeliveryItem",
     "Receivable",
     "Receipt",
+    "SalesReturn",
 ]

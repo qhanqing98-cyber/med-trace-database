@@ -112,3 +112,23 @@ class LocationRepository(BaseRepository):
         """
         stmt = select(Location).where(Location.warehouse_id == warehouse_id, Location.code == code)
         return self.db.scalar(stmt)
+
+    def first_active_quarantine_location(self) -> Location | None:
+        """取隔离仓里第一个启用库位（退货判不合格时的默认去向）。
+
+        仓库用 `wtype` 区分用途（MAIN / RETURN / QUARANTINE），库位没有类型字段，
+        所以"隔离区"= 隔离仓下的启用库位。按 id 升序取第一个，
+        保证同一批数据每次得到同一个答案（可复现），也方便演示时预期结果。
+        """
+        stmt = (
+            select(Location)
+            .join(Warehouse, Location.warehouse_id == Warehouse.id)
+            .where(
+                Warehouse.wtype == "QUARANTINE",
+                Warehouse.status == 1,
+                Location.status == 1,
+            )
+            .order_by(Location.id)
+            .limit(1)
+        )
+        return self.db.scalar(stmt)
