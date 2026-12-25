@@ -23,7 +23,6 @@ from collections import defaultdict
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.db import transaction
@@ -36,6 +35,7 @@ from app.repositories.base import DEFAULT_PAGE_SIZE
 from app.repositories.batch import BatchRepository
 from app.repositories.masterdata import CustomerRepository, DrugRepository, LocationRepository
 from app.repositories.sales import SalesOrderItemRepository, SalesOrderRepository
+from app.repositories.sys_config import SysConfigRepository
 from app.schemas.sales import SalesOrderCreate
 from app.services.state import SALES_ORDER, ensure_transition
 
@@ -56,6 +56,7 @@ class SalesOrderService:
         self.drug_repo = DrugRepository(db)
         self.batch_repo = BatchRepository(db)
         self.location_repo = LocationRepository(db)
+        self.sys_config = SysConfigRepository(db)
 
     # ------------------------------------------------------------------
     # 读
@@ -325,14 +326,6 @@ class SalesOrderService:
     def _expiring_days(self) -> int:
         """临期阈值：读 sys_config.expiring_days（业务参数，不写死在代码里）。
 
-        sys_config 目前没有对应的 ORM 模型（它是系统内部表，没有 CRUD 需求），
-        所以这里用一条只读 SQL 取单个键；取不到或不是整数就退回 90 天，
-        保证接口在任何配置状态下都能用。
+        取不到或不是整数就退回 90 天，保证接口在任何配置状态下都能用。
         """
-        value = self.db.scalar(
-            text("SELECT config_value FROM sys_config WHERE config_key = 'expiring_days'")
-        )
-        try:
-            return int(value)
-        except (TypeError, ValueError):
-            return _EXPIRING_FALLBACK
+        return self.sys_config.get_int("expiring_days", _EXPIRING_FALLBACK)
