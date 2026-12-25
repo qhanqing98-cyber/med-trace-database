@@ -20,8 +20,23 @@ class Base(DeclarativeBase):
     """
 
 
-class TimestampMixin:
-    """创建时间 / 更新时间。
+class CreatedAtMixin:
+    """只有创建时间的表用它。
+
+    主数据里 supplier / customer / warehouse / location 都只有 created_at 没有
+    updated_at（这些是"建了就不太改"的档案），所以不能硬套 TimestampMixin，
+    否则 ORM 会去找一个不存在的列，查询直接报 Unknown column。
+    """
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        server_default=func.now(),
+        comment="创建时间",
+    )
+
+
+class TimestampMixin(CreatedAtMixin):
+    """创建时间 + 更新时间（drug、sys_user 这类需要留改动痕迹的表）。
 
     server_default=func.now() 表示"由数据库填默认值"，而不是 Python 算时间。
     好处是所有实例（包括手工 SQL、存储过程）写入时时间口径完全一致，
@@ -31,11 +46,6 @@ class TimestampMixin:
     由 MySQL 自己维护；ORM 端不再重复声明，避免两边规则不一致。
     """
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        server_default=func.now(),
-        comment="创建时间",
-    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         server_default=func.now(),

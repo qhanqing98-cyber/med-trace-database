@@ -6,9 +6,21 @@
 "脚本建的表"两份不一致的结构。
 """
 
-from app.models.base import Base, TimestampMixin
+from app.models.base import Base, CreatedAtMixin, TimestampMixin
+from app.models.masterdata import Customer, Drug, DrugPack, Location, Supplier, Warehouse
 from app.models.user import User
 
 # 显式列出（而不是自动扫描）是为了让 `from app.models import User` 这类导入
 # 一定触发模块加载——SQLAlchemy 只有"类被 import 过"才知道这张表存在。
-__all__ = ["Base", "TimestampMixin", "User"]
+__all__ = [
+    "Base",
+    "CreatedAtMixin",
+    "TimestampMixin",
+    "User",
+    "Supplier",
+    "Customer",
+    "Drug",
+    "DrugPack",
+    "Warehouse",
+    "Location",
+]
