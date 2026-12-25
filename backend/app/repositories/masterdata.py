@@ -51,6 +51,18 @@ class DrugRepository(BaseRepository):
         stmt = select(Drug).where(Drug.id == drug_id).options(selectinload(Drug.packs))
         return self.db.scalar(stmt)
 
+    def list_with_packs(self, ids: Sequence[int]) -> dict[int, Drug]:
+        """批量取药品（含包装），返回 id → 药品 的字典。
+
+        为什么批量：下单时明细可能有几十行，每行都 get_detail 就是几十次往返；
+        一次 `IN (...)` 把药品和包装都取回来，无论多少行都只发 2 条 SQL。
+        调用方拿到字典后按 drug_id 取，不需要再查库。
+        """
+        if not ids:
+            return {}
+        stmt = select(Drug).where(Drug.id.in_(set(ids))).options(selectinload(Drug.packs))
+        return {drug.id: drug for drug in self.db.scalars(stmt)}
+
     def replace_packs(self, drug_id: int, packs: Sequence[DrugPack]) -> None:
         """整体替换某药品的包装列表。
 
