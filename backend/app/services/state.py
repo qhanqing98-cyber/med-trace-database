@@ -19,6 +19,8 @@ from app.core.response import BizCode
 PURCHASE_ORDER = "PURCHASE_ORDER"
 ARRIVAL = "ARRIVAL"
 INBOUND = "INBOUND"
+SALES_ORDER = "SALES_ORDER"
+DELIVERY = "DELIVERY"
 
 # 键：单据类型 → 当前状态 → 允许迁移到的状态集合
 # 与 docs/design/04-system-design.md 第 5 节的状态机严格对应
@@ -44,12 +46,32 @@ ALLOWED_TRANSITIONS: dict[str, dict[str, frozenset[str]]] = {
         "CONFIRMED": frozenset(),
         "CANCELLED": frozenset(),
     },
+    # 销售单：新建 → 已分配（提交时校验并占量）→ 部分发货 → 全部发货 → 关闭
+    # 注意 ALLOCATED 可以直达 SHIPPED：一次发完不必先经过 PARTIAL。
+    # 取消只允许在"还没发过货"的两个状态：一旦发过货再取消，
+    # 已出库的货就失去了销售依据，追溯链断掉（只能走退货）。
+    SALES_ORDER: {
+        "NEW": frozenset({"ALLOCATED", "CANCELLED"}),
+        "ALLOCATED": frozenset({"PARTIAL", "SHIPPED", "CANCELLED"}),
+        "PARTIAL": frozenset({"SHIPPED"}),
+        "SHIPPED": frozenset({"CLOSED"}),
+        "CLOSED": frozenset(),
+        "CANCELLED": frozenset(),
+    },
+    # 出库：草稿 → 已确认（确认才扣库存、生成应收）；草稿可作废
+    DELIVERY: {
+        "DRAFT": frozenset({"CONFIRMED", "CANCELLED"}),
+        "CONFIRMED": frozenset(),
+        "CANCELLED": frozenset(),
+    },
 }
 
 _DOC_LABELS = {
     PURCHASE_ORDER: "采购单",
     ARRIVAL: "到货单",
     INBOUND: "入库单",
+    SALES_ORDER: "销售单",
+    DELIVERY: "出库单",
 }
 
 
