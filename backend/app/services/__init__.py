@@ -8,6 +8,7 @@
 
 from app.services.auth import AuthService
 from app.services.inbound import ArrivalService, InboundService
+from app.services.inventory import InventoryService
 from app.services.masterdata import (
     CustomerService,
     DrugService,
@@ -27,4 +28,5 @@ __all__ = [
     "PurchaseOrderService",
     "ArrivalService",
     "InboundService",
+    "InventoryService",
 ]

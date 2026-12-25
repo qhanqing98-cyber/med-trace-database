@@ -12,7 +12,10 @@ from fastapi import FastAPI
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
+from app.api.v1.inbound import router as inbound_router
+from app.api.v1.inventory import router as inventory_router
 from app.api.v1.masterdata import router as masterdata_router
+from app.api.v1.purchase import router as purchase_router
 from app.core.config import get_settings
 from app.core.db import engine
 from app.core.exceptions import register_exception_handlers
@@ -68,3 +71,6 @@ register_exception_handlers(app)
 app.include_router(health_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(masterdata_router, prefix=settings.api_prefix)
+app.include_router(purchase_router, prefix=settings.api_prefix)
+app.include_router(inbound_router, prefix=settings.api_prefix)
+app.include_router(inventory_router, prefix=settings.api_prefix)

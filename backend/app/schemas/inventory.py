@@ -19,7 +19,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.schemas.common import OutModel
 
@@ -97,16 +97,3 @@ class StockLedgerOut(OutModel):
     idem_key: str
     remark: str | None
     created_at: datetime
-
-
-class StockLedgerQuery(BaseModel):
-    """流水查询的筛选条件（不含分页，分页复用 PageQuery）。
-
-    单独一个模型而不是直接写 6 个 Query 参数：流水是审计数据，
-    以后还会按"业务单号、操作人、时间段"组合筛选，把条件收在一处更好维护。
-    """
-
-    batch_id: int | None = Field(None, ge=1, description="按批次筛选")
-    location_id: int | None = Field(None, ge=1, description="按库位筛选")
-    biz_type: LedgerBizType | None = Field(None, description="按业务类型筛选")
-    biz_no: str | None = Field(None, max_length=32, description="按来源单据号精确匹配")

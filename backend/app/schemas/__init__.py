@@ -22,7 +22,6 @@ from app.schemas.inventory import (
     BatchStockOut,
     InventoryOut,
     StockLedgerOut,
-    StockLedgerQuery,
 )
 from app.schemas.masterdata import (
     CustomerCreate,
@@ -93,5 +92,4 @@ __all__ = [
     "InventoryOut",
     "BatchStockOut",
     "StockLedgerOut",
-    "StockLedgerQuery",
 ]
