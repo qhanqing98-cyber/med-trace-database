@@ -30,6 +30,18 @@ _settings = get_settings()
 engine = create_engine(
     _settings.database_url,
     echo=_settings.db_echo,  # true 时把每条 SQL 打到控制台，排查 N+1 很有用
+    # --- 隔离级别：READ COMMITTED ---
+    # MySQL 默认是 REPEATABLE READ：事务在第一次普通 SELECT 时建立快照，
+    # 之后所有普通 SELECT 都读这个快照。这对"提交销售单时统计已分配量"
+    # 是致命的——两个并发提交都会读到加锁前的旧数据，于是双双通过校验、
+    # 同一批货被卖两遍（实测：10 张单同时提交，本应只成功 4 张，结果 10 张全过）。
+    #
+    # 改成 READ COMMITTED 后，每条语句都读最新已提交数据，再配合
+    # `SELECT ... FOR UPDATE`（批次行锁），"读余额 → 算占用 → 判断 → 落状态"
+    # 才真正串行。RC 同时减少间隙锁、降低死锁概率，是 Web 应用更常见的选型。
+    # 代价：同一事务内两次查同一行可能得到不同结果（不可重复读）——
+    # 本项目的"读-判-写"都在同一个加锁区间内完成，不依赖该性质。
+    isolation_level="READ COMMITTED",
     # --- 连接池容量 ---
     pool_size=10,      # 常驻连接数：应用空闲时也保留这么多条，避免冷启动抖动
     max_overflow=20,   # 峰值可临时多借 20 条，超过则等连接归还（最多 pool_timeout 秒）

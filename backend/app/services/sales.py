@@ -233,9 +233,22 @@ class SalesOrderService:
                     raise BizError(BizCode.NOT_FOUND, f"批次不存在：id={batch_id}")
                 self._ensure_batch_sellable(batch)
 
-                available = self.item_repo.available_qty(batch_id)
-                # 排除本单自己：重新提交时不能把自己的占用算成"别人占的"
-                allocated = self.item_repo.allocated_qty(batch_id, exclude_so_id=so_id)
+                available = sum(
+                    (row.qty_available for row in self.item_repo.lock_batch_stock(batch_id)),
+                    Decimal("0.000"),
+                )
+                # 已分配量同样用"加锁后的当前读"现算，排除本单自己：
+                # 重新提交时不能把自己的占用算成"别人占的"。
+                # 若用普通 SELECT，REPEATABLE READ 的快照会让并发提交都看不到
+                # 对方刚提交的占用，10 张单能同时"分配成功"（实测踩过）。
+                allocated = sum(
+                    (
+                        item.qty - item.shipped_qty
+                        for item in self.item_repo.lock_open_items(batch_id)
+                        if item.so_id != so_id
+                    ),
+                    Decimal("0.000"),
+                )
                 free = available - allocated
                 if wanted[batch_id] > free:
                     raise BizError(

@@ -166,38 +166,50 @@ class SalesOrderItemRepository(BaseRepository):
         ).where(SalesOrderItem.so_id == so_id)
         return Decimal(self.db.scalar(stmt) or 0)
 
-    def available_qty(self, batch_id: int) -> Decimal:
-        """该批次跨库位的可售量合计。
+    def lock_batch_stock(self, batch_id: int) -> list[Inventory]:
+        """加锁读取该批次的全部库存行（当前读），返回行对象。
 
-        分配校验按**批次总量**做，不按库位：下单时还不知道从哪个库位拣；
-        真正按库位精确扣减发生在出库确认（那时才有行锁与 3001 校验）。
-        """
-        stmt = select(func.coalesce(func.sum(Inventory.qty_available), 0)).where(
-            Inventory.batch_id == batch_id
-        )
-        return Decimal(self.db.scalar(stmt) or 0)
+        **为什么不用 SUM 聚合查询？** 这是本模块最容易踩的坑，必须讲清：
 
-    def allocated_qty(self, batch_id: int, exclude_so_id: int | None = None) -> Decimal:
-        """该批次已被其它未发完的销售单占用的量。
+        InnoDB 默认隔离级别是 REPEATABLE READ。事务在第一次**普通** SELECT 时
+        建立快照，之后所有普通 SELECT 都读这个快照。提交销售单时，事务在拿到
+        批次锁之前已经查过销售单明细（普通读），快照就已建立。如果这里再用
+        `SELECT SUM(qty_available)`，读到的是**加锁前**的旧值——
+        两个并发提交都看到 120 可售、都通过校验，占量就超了。
 
-        exclude_so_id 用于"提交时重算"：本单自己的明细当然不能算作占用，
-        否则第二次提交会把自己的量也算进去，越提交越"不够"。
+        `SELECT ... FOR UPDATE` 是"当前读"：读最新已提交数据并加锁。
+        所以这里把行取回来、在 Python 里求和
+        （一个批次的库存行通常只有几个库位，开销可以忽略），
+        拿到的一定是锁内看到的最新余额。
         """
         stmt = (
-            select(
-                func.coalesce(
-                    func.sum(SalesOrderItem.qty - SalesOrderItem.shipped_qty), 0
-                )
-            )
+            select(Inventory)
+            .where(Inventory.batch_id == batch_id)
+            .with_for_update()
+        )
+        return list(self.db.scalars(stmt).all())
+
+    def lock_open_items(self, batch_id: int) -> list[SalesOrderItem]:
+        """加锁读取该批次所有"未发完"的销售明细（当前读），返回明细列表。
+
+        与 lock_batch_stock 同理：已分配量必须用当前读，否则读到的快照里
+        不含对方刚提交的占用，两个销售员会同时通过校验。
+
+        `with_for_update(of=SalesOrderItem)` 只锁明细行，不锁 JOIN 进来的
+        销售单头——这一点很关键：提交时本事务已经持有"自己那张单"的行锁，
+        若这里连别人的单头一起锁，就会出现
+        "A 持 so_A 等 so_B、B 持 so_B 等批次锁" 的死锁环。
+        """
+        stmt = (
+            select(SalesOrderItem)
             .join(SalesOrder, SalesOrderItem.so_id == SalesOrder.id)
             .where(
                 SalesOrderItem.batch_id == batch_id,
                 SalesOrder.status.in_(_ALLOCATING_STATUSES),
             )
+            .with_for_update(of=SalesOrderItem)
         )
-        if exclude_so_id is not None:
-            stmt = stmt.where(SalesOrder.id != exclude_so_id)
-        return Decimal(self.db.scalar(stmt) or 0)
+        return list(self.db.scalars(stmt).all())
 
 
 class DeliveryRepository(BaseRepository):

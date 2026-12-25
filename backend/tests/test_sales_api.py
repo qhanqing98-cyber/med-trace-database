@@ -50,6 +50,23 @@ def test_sales_requires_login(client):
     assert resp.json()["code"] == BizCode.UNAUTHORIZED
 
 
+def test_engine_isolation_is_read_committed():
+    """隔离级别必须是 READ COMMITTED，这是一条并发正确性的护栏。
+
+    MySQL 默认 REPEATABLE READ 下，提交销售单的事务在拿到批次锁之前
+    已经建立快照，"已分配量"会读到加锁前的旧值——实测 10 张单同时提交，
+    本应只有 4 张成功，结果 10 张全部通过、同一批货被重复分配。
+    这条测试锁住这个行为，避免有人把隔离级别改回默认值。
+    """
+    from sqlalchemy import text
+
+    from app.core.db import engine
+
+    with engine.connect() as conn:
+        value = conn.execute(text("SELECT @@transaction_isolation")).scalar()
+    assert value == "READ-COMMITTED"
+
+
 def test_purchaser_cannot_create_sales_order(client):
     """采购能看销售单（了解动销），但不能替销售开单 → 1003。"""
     login_as("PURCHASER")
