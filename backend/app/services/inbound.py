@@ -38,6 +38,7 @@ from app.core.numbering import INBOUND as IN_PREFIX
 from app.core.numbering import STOCK_LEDGER as LG_PREFIX
 from app.core.numbering import next_doc_no
 from app.core.response import BizCode
+from app.core.timeutil import local_naive
 from app.models.batch import Batch
 from app.models.inbound import Arrival, Inbound, InboundItem
 from app.models.inventory import StockLedger
@@ -53,20 +54,6 @@ from app.services.state import ARRIVAL, INBOUND, PURCHASE_ORDER, ensure_transiti
 
 # 化验入库在库存流水里对应的业务类型（DDL 的 ck_ledger_type 允许值之一）
 _BIZ_PURCHASE_IN = "PURCHASE_IN"
-
-
-def _local_naive(value: datetime | None) -> datetime:
-    """把入参时间统一成"本地时间 + 无时区"。
-
-    MySQL 的 DATETIME 不存时区。前端可能传 "2026-12-25T02:00:00Z"（UTC），
-    直接把带时区的 datetime 交给驱动会拼出 "+00:00" 后缀，MySQL 直接报 1292。
-    所以边界上统一转换：带时区的先转本地再去掉 tzinfo；不带时区的原样使用。
-    """
-    if value is None:
-        return datetime.now()
-    if value.tzinfo is not None:
-        return value.astimezone().replace(tzinfo=None)
-    return value
 
 
 class ArrivalService:
@@ -109,7 +96,7 @@ class ArrivalService:
             arrival = Arrival(
                 arrival_no=next_doc_no(self.db, AR_PREFIX),
                 po_id=po.id,
-                arrived_at=_local_naive(payload.arrived_at),
+                arrived_at=local_naive(payload.arrived_at),
                 status="PENDING",
                 created_by=operator_id,
                 remark=payload.remark,

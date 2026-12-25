@@ -31,11 +31,18 @@ from datetime import date
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-# 各类单据的编号前缀。集中声明，避免在 4 个服务里各写一遍字符串写错
+# 各类单据的编号前缀。集中声明，避免在 6 个服务里各写一遍字符串写错
 PURCHASE_ORDER = "PO"  # 采购订单
 ARRIVAL = "AR"  # 到货登记
 INBOUND = "IN"  # 验收入库单
 STOCK_LEDGER = "LG"  # 库存流水
+SALES_ORDER = "SO"  # 销售订单
+DELIVERY = "DL"  # 出库单
+# 应收：DDL 演示数据里写的是 AR20260101，但 AR 已经给到货单用了。
+# 取号是按前缀分行的（seq:AR:yyyymmdd / seq:RE:yyyymmdd），同前缀混两种单
+# 会让流水号互相顶掉，所以这里改用 RE，语义是 Receivable。
+RECEIVABLE = "RE"  # 应收账款
+RECEIPT = "RC"  # 收款单
 
 # 计数器键：一个前缀 + 一天一个计数器，跨天自动从 1 重新开始
 _SEQ_KEY = "seq:{prefix}:{ymd}"
