@@ -9,7 +9,7 @@
 
 from typing import Any, Sequence
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import BizError
@@ -30,6 +30,10 @@ class BaseRepository:
     """
 
     model: type[Base]
+
+    # 子类声明"关键字匹配哪几列"，例如 (Supplier.code, Supplier.name)。
+    # 声明为空元组表示这张表不支持关键字搜索。
+    search_columns: tuple[Any, ...] = ()
 
     def __init__(self, db: Session) -> None:
         # 会话由依赖注入传进来，仓储自己绝不 new Session——
@@ -89,3 +93,45 @@ class BaseRepository:
 
         rows = self.db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).all()
         return rows, total, page, page_size
+
+    # ------------------------------------------------------------------
+    # 列表查询（关键字 + 状态筛选）
+    # ------------------------------------------------------------------
+    def list_stmt(
+        self,
+        *,
+        keyword: str | None = None,
+        status: int | None = None,
+        extra_filters: Sequence[Any] = (),
+    ) -> Select:
+        """拼一条"列表查询"语句，交给 paginate 执行。
+
+        统一在这里实现有三个好处：
+        - 排序规则一致（新数据在前），前端不用关心；
+        - keyword 一律前缀匹配，天然走索引；
+        - 参数全部走绑定变量，不存在拼接 SQL。
+
+        为什么必须前缀匹配（`LIKE 'xx%'`）而不是两边模糊（`LIKE '%xx%'`）？
+        因为 B+ 树索引只能按"开头"定位，前面一带通配符，索引直接失效，
+        变成逐行扫描——10 万条药品时一次查询就能卡住接口（AGENT.md 第 6 条禁止）。
+        """
+        stmt = select(self.model).order_by(self.model.id.desc())
+
+        if status is not None:
+            stmt = stmt.where(self.model.status == status)
+
+        if keyword:
+            # 转义用户输入里的通配符，否则输入一个 "%" 会匹配全部数据
+            # 反斜杠必须先转，否则会把后面补的转义符再转一次
+            safe = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"{safe}%"
+            conditions = [col.like(pattern, escape="\\") for col in self.search_columns]
+            if conditions:
+                # or_：任一列命中即返回。多列 OR 时每列各自走自己的索引
+                stmt = stmt.where(or_(*conditions))
+
+        # 各实体特有的过滤条件（如"只看某个仓库下的库位"）由子类传入
+        for condition in extra_filters:
+            stmt = stmt.where(condition)
+
+        return stmt

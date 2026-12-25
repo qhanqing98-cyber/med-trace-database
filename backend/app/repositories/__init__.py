@@ -6,5 +6,19 @@
 """
 
 from app.repositories.base import BaseRepository
+from app.repositories.masterdata import (
+    CustomerRepository,
+    DrugRepository,
+    LocationRepository,
+    SupplierRepository,
+    WarehouseRepository,
+)
 
-__all__ = ["BaseRepository"]
+__all__ = [
+    "BaseRepository",
+    "SupplierRepository",
+    "CustomerRepository",
+    "DrugRepository",
+    "WarehouseRepository",
+    "LocationRepository",
+]
