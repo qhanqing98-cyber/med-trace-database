@@ -7,6 +7,7 @@
 """
 
 from app.services.auth import AuthService
+from app.services.inbound import ArrivalService, InboundService
 from app.services.masterdata import (
     CustomerService,
     DrugService,
@@ -24,4 +25,6 @@ __all__ = [
     "WarehouseService",
     "LocationService",
     "PurchaseOrderService",
+    "ArrivalService",
+    "InboundService",
 ]

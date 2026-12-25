@@ -13,7 +13,7 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.models.purchase import PurchaseOrder, PurchaseOrderItem
@@ -89,3 +89,15 @@ class PurchaseOrderItemRepository(BaseRepository):
             .values(arrived_qty=PurchaseOrderItem.arrived_qty + qty)
         )
         return self.db.execute(stmt).rowcount
+
+    def remaining_qty(self, po_id: int) -> Decimal:
+        """该单还有多少没到货：Σ(采购量 − 已到货量)。
+
+        用一条聚合 SQL 现算，而不是遍历会话里的明细对象：
+        add_arrived_qty 是 Core UPDATE，会话里对象上的 arrived_qty 可能还是旧值，
+        拿旧值判断"是否全部到货"会把一张已收完的单误判成 PARTIAL。
+        """
+        stmt = select(
+            func.coalesce(func.sum(PurchaseOrderItem.qty - PurchaseOrderItem.arrived_qty), 0)
+        ).where(PurchaseOrderItem.po_id == po_id)
+        return Decimal(self.db.scalar(stmt) or 0)
