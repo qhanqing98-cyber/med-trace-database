@@ -22,6 +22,7 @@ INBOUND = "INBOUND"
 SALES_ORDER = "SALES_ORDER"
 DELIVERY = "DELIVERY"
 SALES_RETURN = "SALES_RETURN"
+RECALL = "RECALL"
 
 # 键：单据类型 → 当前状态 → 允许迁移到的状态集合
 # 与 docs/design/04-system-design.md 第 5 节的状态机严格对应
@@ -76,6 +77,17 @@ ALLOWED_TRANSITIONS: dict[str, dict[str, frozenset[str]]] = {
         "REJECTED": frozenset({"CLOSED"}),
         "CLOSED": frozenset(),
     },
+    # 召回：已发起 → 通知中 → 退回中 → 已关闭；已发起可取消。
+    # 两处放宽都在业务上站得住：
+    # - NOTIFYING → CLOSED：该批次从未卖出，没有客户需要退回，通知完即可结案；
+    # - 取消只允许 INITIATED：还没通知任何人，撤销冻结不会造成"客户白退一趟"。
+    RECALL: {
+        "INITIATED": frozenset({"NOTIFYING", "CANCELLED"}),
+        "NOTIFYING": frozenset({"RETURNING", "CLOSED"}),
+        "RETURNING": frozenset({"CLOSED"}),
+        "CLOSED": frozenset(),
+        "CANCELLED": frozenset(),
+    },
 }
 
 _DOC_LABELS = {
@@ -85,6 +97,7 @@ _DOC_LABELS = {
     SALES_ORDER: "销售单",
     DELIVERY: "出库单",
     SALES_RETURN: "退货单",
+    RECALL: "召回单",
 }
 
 

@@ -44,6 +44,7 @@ DELIVERY = "DL"  # 出库单
 RECEIVABLE = "RE"  # 应收账款
 RECEIPT = "RC"  # 收款单
 SALES_RETURN = "SR"  # 销售退货单
+RECALL = "RCL"  # 批次召回单
 
 # 计数器键：一个前缀 + 一天一个计数器，跨天自动从 1 重新开始
 _SEQ_KEY = "seq:{prefix}:{ymd}"

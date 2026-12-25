@@ -50,6 +50,21 @@ class InventoryRepository(BaseRepository):
         )
         return self.db.scalar(stmt)
 
+    def lock_batch_rows(self, batch_id: int) -> list[Inventory]:
+        """按库位升序锁住某批次的全部库存行（召回冻结时用）。
+
+        召回冻结要遍历该批次所有库位，把可售转冻结。先按 location_id 升序
+        一次性加锁，再统一修改：与出库/退货的加锁顺序一致，避免死锁。
+        返回的是行对象，调用方直接在对象上改数量即可。
+        """
+        stmt = (
+            select(Inventory)
+            .where(Inventory.batch_id == batch_id)
+            .order_by(Inventory.location_id)
+            .with_for_update()
+        )
+        return list(self.db.scalars(stmt).all())
+
     def add_row(self, batch_id: int, location_id: int) -> Inventory:
         """新建一条全 0 的余额行（首次入库时用），由调用方 flush 拿 id。
 
