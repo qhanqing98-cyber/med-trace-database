@@ -13,6 +13,8 @@ from fastapi import FastAPI
 from app.api.v1.health import router as health_router
 from app.core.config import get_settings
 from app.core.db import engine
+from app.core.exceptions import register_exception_handlers
+from app.core.response import trace_id_middleware
 
 # 日志格式：时间 + 级别 + 模块名 + 消息。
 # 有了模块名，报错时能直接看出是哪个文件打出来的。
@@ -52,6 +54,13 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# 中间件：给每个请求发一个 trace_id，并回写响应头。
+# 注册得越早，包裹得越靠外，所以放在异常处理器之前。
+app.middleware("http")(trace_id_middleware)
+
+# 全局异常处理：业务异常、参数校验、数据库约束、兜底 500 全部转成统一信封
+register_exception_handlers(app)
 
 # 接口统一挂在 /api/v1 下：以后要出 /api/v2 时老客户端不受影响
 app.include_router(health_router, prefix=settings.api_prefix)

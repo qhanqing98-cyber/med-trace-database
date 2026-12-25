@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.db import get_db
+from app.core.response import success
 
 router = APIRouter(tags=["系统"])
 
@@ -36,14 +37,17 @@ def health(db: Session = Depends(get_db)) -> dict:
         mysql_version = None
         db_status = f"down: {type(exc).__name__}"
 
-    return {
-        "status": "ok" if db_status == "up" else "degraded",
-        "app": settings.app_name,
-        "env": settings.app_env,
-        "db": {
-            "status": db_status,
-            "host": settings.db_host,
-            "database": settings.db_name,
-            "version": mysql_version,
-        },
-    }
+    # 统一信封：{code, message, data, trace_id}
+    return success(
+        {
+            "status": "ok" if db_status == "up" else "degraded",
+            "app": settings.app_name,
+            "env": settings.app_env,
+            "db": {
+                "status": db_status,
+                "host": settings.db_host,
+                "database": settings.db_name,
+                "version": mysql_version,
+            },
+        }
+    )
