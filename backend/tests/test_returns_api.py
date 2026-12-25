@@ -65,9 +65,11 @@ def test_returns_filter_by_status_and_so(client):
     assert closed["total"] >= 2
     assert all(row["status"] == "CLOSED" for row in closed["items"])
 
-    by_so = client.get(f"{API}/returns", params={"so_id": 1}).json()["data"]
+    # so_id 不写死：种子数据调整过单据编号，取列表里的第一个单据反查
+    target_so = closed["items"][0]["so_id"]
+    by_so = client.get(f"{API}/returns", params={"so_id": target_so}).json()["data"]
     assert by_so["total"] >= 1
-    assert all(row["so_id"] == 1 for row in by_so["items"])
+    assert all(row["so_id"] == target_so for row in by_so["items"])
 
 
 def test_returns_bad_status_rejected(client):

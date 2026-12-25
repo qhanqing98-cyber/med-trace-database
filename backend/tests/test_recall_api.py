@@ -1,16 +1,18 @@
 """召回接口测试：鉴权、出参形状、筛选、错误码。
 
-只读原则同前几个域：种子数据里有一张已关闭的召回（RCL20260101，批次 2，
-通知客户 1，退回 15 并销毁），GET 与"必然失败"的写请求足够覆盖路由与校验。
+只读原则同前几个域：种子数据里有一张已关闭的召回（冻结 → 通知 → 退回 →
+销毁全部完成），GET 与"必然失败"的写请求足够覆盖路由与校验。
 真正会改库存/批次状态的链路（冻结 → 通知 → 并发退回 → 处置 → 关闭、取消）
-由 .tmp 全链脚本验证，并在跑完后恢复快照。
+由 `.tmp` 全链脚本验证，并在跑完后恢复快照。
 """
 
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
+from app.core.db import engine
 from app.core.deps import get_current_user
 from app.core.response import BizCode
 from app.main import app
@@ -63,9 +65,11 @@ def test_recalls_filter_by_status_and_batch(client):
     assert closed["total"] >= 1
     assert all(row["status"] == "CLOSED" for row in closed["items"])
 
-    by_batch = client.get(f"{API}/recalls", params={"batch_id": 2}).json()["data"]
+    # 批次号不写死：从列表里取一张单据的批次反查（种子数据可整体替换）
+    target_batch = closed["items"][0]["batch_id"]
+    by_batch = client.get(f"{API}/recalls", params={"batch_id": target_batch}).json()["data"]
     assert by_batch["total"] >= 1
-    assert all(row["batch_id"] == 2 for row in by_batch["items"])
+    assert all(row["batch_id"] == target_batch for row in by_batch["items"])
 
 
 def test_recalls_bad_status_rejected(client):
@@ -140,9 +144,20 @@ def test_recall_create_unknown_batch(client):
 
 
 def test_recall_create_rejects_recalled_batch(client):
-    """批次 2 在基线里已是 RECALLED，再发起召回 → 2002（不进事务写任何数据）。"""
+    """已被召回的批次再发起召回 → 2002（在锁内先判状态，不写任何数据）。
+
+    被召回的批次号不写死：从种子数据里查一个 status=RECALLED 的批次，
+    这样换一套演示数据测试依然成立。
+    """
+    login_as("ADMIN")
+    with engine.connect() as conn:
+        batch_id = conn.execute(
+            text("SELECT id FROM batch WHERE status = 'RECALLED' LIMIT 1")
+        ).scalar()
+    assert batch_id is not None, "演示数据里应至少有一个已召回批次"
+
     login_as("QA")
-    resp = client.post(f"{API}/recalls", json={"batch_id": 2, "reason": "重复召回"})
+    resp = client.post(f"{API}/recalls", json={"batch_id": batch_id, "reason": "重复召回"})
     assert resp.json()["code"] == BizCode.STATE_NOT_ALLOWED
     assert "RECALLED" in resp.json()["message"]
 
