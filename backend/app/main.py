@@ -17,6 +17,7 @@ from app.api.v1.inbound import router as inbound_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.masterdata import router as masterdata_router
 from app.api.v1.purchase import router as purchase_router
+from app.api.v1.returns import router as returns_router
 from app.api.v1.sales import router as sales_router
 from app.core.config import get_settings
 from app.core.db import engine
@@ -77,4 +78,5 @@ app.include_router(purchase_router, prefix=settings.api_prefix)
 app.include_router(inbound_router, prefix=settings.api_prefix)
 app.include_router(inventory_router, prefix=settings.api_prefix)
 app.include_router(sales_router, prefix=settings.api_prefix)
+app.include_router(returns_router, prefix=settings.api_prefix)
 app.include_router(finance_router, prefix=settings.api_prefix)
